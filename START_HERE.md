@@ -1,50 +1,49 @@
-# Run D2 on the D1 Ubuntu VM
+# Team 2 D2 Commands
 
-1. In VirtualBox, add a shared folder named **D2Transfer** pointing to the
-   Windows **D2 Transfer** folder (the one containing Team2-D2.zip). Leave
-   **Read-only** unchecked if you want to copy evidence back to Windows.
-   Use the Ubuntu VM where D1 already ran.
-2. In an Ubuntu terminal, mount the share and extract the project into Linux:
+This page covers the commands to run our Network Monitoring and Alert System, repeat the comparison, and inspect the saved results. Run the commands from the folder that contains `run_demo.py` and `benchmark.py`.
 
-   ```bash
-   mkdir -p ~/d2-transfer ~/cn-team2-project
-   mountpoint -q ~/d2-transfer || sudo mount -t vboxsf -o uid="$(id -u)",gid="$(id -g)" D2Transfer ~/d2-transfer
-   python3 -m zipfile -e ~/d2-transfer/Team2-D2.zip ~/cn-team2-project
-   cd ~/cn-team2-project/Team2-D2
-   ```
+## Setup
 
-3. Run the paired experiment. This is the command that generates actual D2
-   performance results. Three pairs take roughly 9–10 minutes.
+We ran the project on Ubuntu 26.04.1 LTS. Use an Ubuntu machine or VM with sudo access. Install the dependencies if needed.
 
-   ```bash
-   sudo python3 benchmark.py --pairs 3
-   ```
+```bash
+sudo apt update
+sudo apt install python3 mininet openvswitch-switch python3-os-ken
+sudo systemctl start openvswitch-switch
+```
 
-   Each mode runs the same five phases. A trial with an unobserved alert is
-   retained. Inspect any launch error using the printed terminal-log path.
-   For a standalone live demo (about 90 seconds), use:
+Run one experiment at a time. The launcher uses Mininet switches `s1` and `s2` and a controller on `127.0.0.1:6653`. Exit any earlier project run using these resources before starting another.
 
-   ```bash
-   sudo python3 run_demo.py
-   ```
+## Run the tests and demo
 
-4. Read the `comparison.md` at the path printed by the benchmark. To copy the
-   latest comparison and its raw evidence back to the mounted Windows share:
+```bash
+python3 -m unittest discover -s tests -v
+sudo python3 run_demo.py --mode adaptive
+```
 
-   ```bash
-   if mountpoint -q ~/d2-transfer; then
-     latest=$(ls -dt runs/comparison-* 2>/dev/null | head -n 1)
-     if [ -n "$latest" ]; then
-       sudo tar -czf "$HOME/d2-transfer/Team2-D2-evidence.tar.gz" -C "$(dirname "$latest")" "$(basename "$latest")"
-     fi
-   fi
-   ```
+The adaptive demo takes about 90 seconds. It checks host connectivity, high-utilization alerts and recovery, and whether the monitor detects the `h2` sender stopping and restarting. The terminal shows the polling interval and the final `PASS` or `NOT OBSERVED` checks.
 
-5. Prepare the final GitHub submission with the project files, measured
-   comparison, selected evidence and reproduction instructions. See
-   [README.md](README.md) for the demo sequence and rubric mapping.
+To run the same demo with fixed polling, use the following command.
 
-Suggested opening for the demo: “D1 monitored the link and raised alerts. D2
-also changes how often it asks the switches for statistics: slowly while the
-network is quiet and faster when it sees heavier traffic or an agent stops
-reporting. We compare that against a fixed interval on the same network.”
+```bash
+sudo python3 run_demo.py --mode fixed
+```
+
+Each demo prints its output directory after `Evidence:`. Open `summary.json` there for the check results and `polling.jsonl` for switch requests and interval changes. When the demo records alert events, they appear in `alerts.jsonl`.
+
+## Repeat the comparison
+
+```bash
+sudo python3 benchmark.py --pairs 3
+```
+
+This runs three fixed and three adaptive trials with the same topology, traffic phases, and alert rules. It takes about 9–10 minutes. The command prints the location of `comparison.md`. That folder also contains `trials.csv` and the logs for each trial.
+
+## Inspect the submitted results
+
+The repository includes the evidence from our six-trial benchmark.
+
+- [Results and findings](D2_RESULTS.md)
+- [Fixed and adaptive comparison](evidence/comparison-20261114-112425-010628/comparison.md)
+- [Individual trial results](evidence/comparison-20261114-112425-010628/trials.csv)
+- [Example adaptive demo output](evidence/comparison-20261114-112425-010628/pair-2-adaptive/terminal.log)
