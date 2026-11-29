@@ -19,19 +19,6 @@ run ID, sequence, and cumulative sent data counters. The receiver validates
 reports and ignores duplicates and old runs. Mininet host processes run
 concurrently; the receiver uses a single datagram loop.
 
-## Reproduce
-
-Use the same Ubuntu VM as D1 with Python 3, Mininet, Open vSwitch and OS-Ken
-installed. On a clean Ubuntu setup, the required packages are
-`mininet`, `openvswitch-switch`, and `python3-os-ken`. Run from a local Linux
-directory rather than directly on a VirtualBox shared folder. Exit any older
-Mininet session and stop its controller first.
-
-```bash
-python3 -m unittest discover -s tests -v
-sudo python3 run_demo.py
-sudo python3 benchmark.py --pairs 3
-```
 
 The first demo command runs adaptive mode in about 90 seconds. Add
 `--mode fixed` to see the reference behavior. The comparison command runs six
@@ -60,9 +47,8 @@ comparison and points to the terminal log. Ctrl+C stops the current run.
   throttle or reroute traffic. The launcher schedules the offered load and
   intentionally restarts the sender. The controller detects these changes.
 
-## What to show
 
-| Phase | Point out |
+| Phase | Reason |
 |---|---|
 | Normal, 0.1 Mbps per agent | Ping connectivity, LIVE agents, flow rates, low link utilization, quiet polling. |
 | High, 3.2 Mbps target per agent | Measured utilization, polling speeding up, then HIGH if sustained above threshold. |
@@ -71,15 +57,14 @@ comparison and points to the terminal log. Ctrl+C stops the current run.
 | Agent restarted | h2 returns to LIVE with a new run ID; monitoring recovers. |
 
 The launcher also injects one malformed UDP datagram and checks that it was
-rejected. At the end show the checks and the actual evidence path. A target
+rejected. A target
 sending rate is a workload setting, not measured throughput.
 
 The first D2 trial used a 10 Mbps link. The agents achieved about 2.1 Mbps of
 payload each in its high phase, and measured utilization never remained above
 70% long enough to raise an alert. The D2 experiment now shapes the link to
 7 Mbps in both modes to make sustained high utilization easier to exercise on
-this VM. The alert policy is unchanged. Use only runs with identical settings
-for the fixed-versus-adaptive comparison.
+this VM. The alert policy is unchanged.
 
 ## Results and submission
 
@@ -90,29 +75,7 @@ The benchmark writes `comparison.md` and `trials.csv` under
 `runs/comparison-.../`, with links to individual trial evidence. It alternates
 mode order and uses the same topology, VM, workload and alert rules.
 
-Compare quiet and high requests per second, actual utilization, and delays
-from the scripted stimulus to each observed event. Counts refer to logical
-OpenFlow requests/completed replies, not bytes or CPU consumption. The table
-reports medians and observation counts; missing alerts are not zero-delay
-successes. Compare achieved utilization before attributing a delay difference
-to polling. Adaptive mode may save requests while quiet, use more when busy,
-and take longer to first notice a sudden change.
 
 The [D2 results write-up](D2_RESULTS.md) records the completed six-trial Ubuntu
 benchmark and links to the recorded table, CSV, and selected evidence for every
-trial. Keep bulk logs separately if needed; `runs/` is ignored.
-Share this project folder in the team's GitHub repository and verify instructor
-access.
-
-| Rubric | Evidence |
-|---|---|
-| Application functionality (4) | UDP agents, server, validated reports, combined switch and host measurements, alerts. |
-| Dynamic SDN (6) | Controller changes OpenFlow request intervals based on observed conditions; polling event log. |
-| Challenging scenario (4) | Stop/restart h2, record stale/recovered events and continuing reports from h1/h3. |
-| Performance comparison (5) | Same scenario in both modes, repeated trials, CSV and Markdown from actual measurements. |
-| Documentation, demo and viva (6) | This README, runnable checks, saved evidence and final GitHub handoff. |
-
-For viva: explain why UDP is suitable for periodic reports, where the two
-measurement sources come from, why one high spike does not raise an alert,
-what changes between fixed and adaptive mode, and why loss of telemetry does
-not prove link failure.
+trial.
